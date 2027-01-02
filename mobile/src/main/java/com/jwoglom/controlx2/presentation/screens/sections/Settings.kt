@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3Api::class)
+		@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3Api::class)
 
 package com.jwoglom.controlx2.presentation.screens.sections
 
@@ -277,6 +277,30 @@ fun Settings(
                         tempRateButton = !tempRateButton
                         Prefs(context).setShowTempRateNotificationButton(tempRateButton)
                         sendMessage(MessagePaths.TO_SERVER_APPLY_RUNTIME_PREFS, "".toByteArray())
+                    }
+                )
+                Divider()
+            }
+
+            item {
+                var showExtended by remember { mutableStateOf(Prefs(context).showExtendedBolus()) }
+                ListItem(
+                    headlineContent = { Text("Extended bolus option") },
+                    supportingContent = {
+                        Text(
+                            if (showExtended) "Shown in the Bolus screen. Tap to hide it."
+                            else "Hidden. Tap to show the Extended bolus option in the Bolus screen."
+                        )
+                    },
+                    leadingContent = {
+                        Icon(
+                            Icons.Filled.Timer,
+                            contentDescription = "Extended bolus option",
+                        )
+                    },
+                    modifier = Modifier.clickable {
+                        showExtended = !showExtended
+                        Prefs(context).setShowExtendedBolus(showExtended)
                     }
                 )
                 Divider()
