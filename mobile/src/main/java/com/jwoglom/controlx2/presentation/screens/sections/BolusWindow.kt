@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.tooling.preview.Preview
 import com.jwoglom.controlx2.LocalDataStore
+import com.jwoglom.controlx2.Prefs
 import com.jwoglom.controlx2.presentation.BolusExtendedParameters
 import com.jwoglom.controlx2.presentation.DataStore
 import com.jwoglom.controlx2.presentation.components.HeaderLine
@@ -121,6 +122,10 @@ fun BolusWindow(
     val controlIQExtendedBolusEnabled = dataStore.controlIQExtendedBolusEnabled.observeAsState()
     val extendedBolusAvailable =
         !(controlIQEnabled.value == true && controlIQExtendedBolusEnabled.value == false)
+
+    // User preference (Settings): hide the Extended bolus section entirely, e.g. when the pump
+    // does not support it.
+    val showExtendedBolus = Prefs(context).showExtendedBolus()
 
     // When extended bolus is enabled, the resolved split must also be valid (non-null).
     fun extendedValidIfEnabled(): Boolean =
@@ -366,8 +371,8 @@ fun BolusWindow(
 
     // If Control-IQ gating turns extended bolus off while it was enabled, disable it so a stale
     // extended config can't be carried into the request.
-    LaunchedEffect (extendedBolusAvailable) {
-        if (!extendedBolusAvailable && extendedEnabled.value) {
+    LaunchedEffect (extendedBolusAvailable, showExtendedBolus) {
+        if ((!extendedBolusAvailable || !showExtendedBolus) && extendedEnabled.value) {
             dataStore.bolusExtendedEnabled.value = false
         }
     }
@@ -397,7 +402,7 @@ fun BolusWindow(
         },
     )
 
-    BolusExtendedRegion(
+    if (showExtendedBolus) BolusExtendedRegion(
         available = extendedBolusAvailable,
         unavailableReason = if (!extendedBolusAvailable) "Not available while Control-IQ is on for this pump." else null,
         enabled = extendedEnabled.value,
