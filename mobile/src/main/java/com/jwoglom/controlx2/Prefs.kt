@@ -161,6 +161,15 @@ class Prefs(val context: Context) {
         prefs().edit().putBoolean("show-bolus-notification-button", b).commit()
     }
 
+    /** Whether the Extended bolus section is shown in the Bolus screen (default: shown). */
+    fun showExtendedBolus(): Boolean {
+        return prefs().getBoolean("show-extended-bolus", true)
+    }
+
+    fun setShowExtendedBolus(b: Boolean) {
+        prefs().edit().putBoolean("show-extended-bolus", b).commit()
+    }
+
     /**
      * Whether the ongoing service notification shows a "Temp Rate" quick-action button
      * that deep-links into the temp-rate entry screen (issue #152).
