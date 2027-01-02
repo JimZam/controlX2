@@ -114,22 +114,17 @@ class XdripMessageDispatcher(
 
         if (config.sendTreatments && StatusCategory.TREATMENT in categories) {
             val treatmentPayload = when (event) {
-                // No insulin/carbs on this payload -- xDrip (Treatments.noteOnly()) renders
-                // it as a distinct note-only graph marker, separate from the numeric dose
-                // marker the first status poll below produces. Not a duplicate dose entry,
-                // so unlike the repeated status polls, this is safe to keep sending as-is.
-                is DispatchEvent.TreatmentInitiated -> XdripTreatmentPayload(
-                    eventType = "Bolus",
-                    createdAt = receivedAt.toString(),
-                    mills = receivedAt.toEpochMilli(),
-                    notes = "ControlX2 bolus initiated bolusId=${event.bolusId} status=${event.status}"
-                ).toJsonArrayString()
+                // El "bolus iniciado" no lleva unidades: xDrip lo dibuja como un icono de nota a otra
+                // altura, ademas del rombo con las unidades. Se omite; el estado ya trae la insulina.
+                is DispatchEvent.TreatmentInitiated -> null
 
                 is DispatchEvent.TreatmentStatus -> {
-                    // bolusId=0 means "no active bolus" (see CurrentBolusStatusResponse.isValid())
-                    // -- both before any bolus starts and once the pump has fully reset after one
-                    // finishes. Only the first poll of a real, non-zero bolusId broadcasts.
-                    if (event.bolusId == 0 || event.bolusId == lastBroadcastBolusId) {
+                    // bolusId=0 significa "sin bolus activo". Solo se envia la primera lectura de
+                    // cada bolusId, y solo cuando ya trae unidades (evita entradas de 0 U).
+                    if (event.bolusId == 0 ||
+                        event.bolusId == lastBroadcastBolusId ||
+                        event.requestedVolumeMilli <= 0
+                    ) {
                         null
                     } else {
                         lastBroadcastBolusId = event.bolusId
